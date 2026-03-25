@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>7 Summits · Daily Post</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,700&family=Montserrat:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #080b07;
+  --surface: #0f1410;
+  --gold: #c49a1a;
+  --gold-light: #e8c84a;
+  --white: #f0ece0;
+  --dim: #7a7560;
+  --dimmer: #2e2e24;
+  --deep: #0d1a0b;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--white);
+  font-family: 'Montserrat', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 20px 80px;
+  gap: 0;
+}
+
+/* ── HEADER ──────────────────────────────────────────────────── */
+.header {
+  text-align: center;
+  margin-bottom: 12px;
+  opacity: 0;
+  animation: fadeDown 0.7s 0.1s ease forwards;
+}
+.header .eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.5em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.header h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(36px, 6vw, 58px);
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: var(--white);
+}
+.header h1 em {
+  font-style: normal;
+  color: var(--gold);
+}
+.header-rule {
+  width: 48px; height: 2px;
+  background: var(--gold);
+  margin: 16px auto 0;
+}
+
+/* ── DATE ────────────────────────────────────────────────────── */
+.date {
+  font-size: 11px;
+  letter-spacing: 0.28em;
+  color: var(--dim);
+  text-transform: uppercase;
+  margin: 20px 0 32px;
+  opacity: 0;
+  animation: fadeDown 0.7s 0.2s ease forwards;
+}
+
+/* ── CANVAS AREA ─────────────────────────────────────────────── */
+.canvas-wrap {
+  position: relative;
+  width: min(520px, 94vw);
+  opacity: 0;
+  animation: fadeUp 0.8s 0.3s ease forwards;
+}
+canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 1px solid var(--dimmer);
+}
+
+/* ── LOADING OVERLAY ─────────────────────────────────────────── */
+.loading {
+  position: absolute;
+  inset: 0;
+  background: var(--deep);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  transition: opacity 0.6s ease;
+}
+.loading.hidden { opacity: 0; pointer-events: none; }
+.spinner {
+  width: 36px; height: 36px;
+  border: 2px solid var(--dimmer);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+.loading-msg {
+  font-size: 10px;
+  letter-spacing: 0.32em;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+
+/* ── BUTTONS ─────────────────────────────────────────────────── */
+.actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+  width: min(520px, 94vw);
+  opacity: 0;
+  animation: fadeUp 0.8s 0.4s ease forwards;
+}
+.btn {
+  flex: 1;
+  padding: 13px 16px;
+  border: none;
+  cursor: pointer;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  transition: all 0.18s ease;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+}
+.btn-primary  { background: var(--gold); color: #080b07; }
+.btn-primary:hover  { background: var(--gold-light); transform: translateY(-2px); }
+.btn-secondary { background: transparent; color: var(--gold); border: 1px solid var(--dimmer); }
+.btn-secondary:hover { border-color: var(--gold); transform: translateY(-2px); }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none !important; }
+
+/* ── SHEETS STATUS ───────────────────────────────────────────── */
+.sync-bar {
+  margin-top: 12px;
+  width: min(520px, 94vw);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 15px;
+  border: 1px solid var(--dimmer);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--dim);
+  text-transform: uppercase;
+  opacity: 0;
+  animation: fadeUp 0.8s 0.45s ease forwards;
+}
+.sync-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--dimmer); flex-shrink: 0;
+  transition: background 0.4s;
+}
+.sync-dot.syncing { background: var(--gold); animation: pulse 1s infinite; }
+.sync-dot.synced  { background: #4caf72; }
+.sync-dot.error   { background: #c44a2a; }
+.sync-link {
+  margin-left: auto; color: var(--gold); text-decoration: none;
+  font-size: 10px; opacity: 0.65; transition: opacity 0.2s; white-space: nowrap;
+}
+.sync-link:hover { opacity: 1; }
+
+/* ── CONTENT CARD ────────────────────────────────────────────── */
+.content-card {
+  margin-top: 24px;
+  width: min(520px, 94vw);
+  border: 1px solid var(--dimmer);
+  padding: 26px 30px;
+  display: none;
+  opacity: 0;
+  animation: fadeUp 0.8s ease forwards;
+}
+.card-label {
+  font-size: 9px;
+  letter-spacing: 0.38em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.card-verse {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.65;
+  color: var(--white);
+  margin-bottom: 6px;
+}
+.card-ref {
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 0.1em;
+  margin-bottom: 22px;
+}
+.card-divider { width: 100%; height: 1px; background: var(--dimmer); margin-bottom: 22px; }
+.card-question { font-size: 14px; font-weight: 300; line-height: 1.75; color: var(--white); }
+
+/* ── SUMMIT PROGRESS ─────────────────────────────────────────── */
+.progress {
+  margin-top: 28px;
+  width: min(520px, 94vw);
+  opacity: 0;
+  animation: fadeUp 0.8s 0.5s ease forwards;
+}
+.progress-label {
+  font-size: 9px;
+  letter-spacing: 0.38em;
+  color: var(--dim);
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+.pips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.pip  { height: 3px; background: var(--dimmer); transition: background 0.4s; }
+.pip.done   { background: var(--gold); }
+.pip.active { background: var(--gold-light); }
+.pip-labels { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 8px; }
+.pip-label  { font-size: 7px; letter-spacing: 0.08em; color: var(--dimmer); text-transform: uppercase; text-align: center; transition: color 0.4s; }
+.pip-label.done   { color: var(--gold); }
+.pip-label.active { color: var(--gold-light); }
+
+/* ── SETUP GUIDE ─────────────────────────────────────────────── */
+.setup-guide {
+  margin-top: 16px;
+  width: min(520px, 94vw);
+  border: 1px solid var(--gold);
+  padding: 24px 28px;
+  font-size: 12px;
+  line-height: 1.85;
+  color: #c0bc9c;
+  animation: fadeUp 0.5s ease both;
+}
+.setup-guide h3 { color: var(--gold); font-size: 10px; letter-spacing: 0.28em; text-transform: uppercase; margin-bottom: 14px; }
+.setup-guide ol { padding-left: 18px; margin-bottom: 16px; }
+.setup-guide li { margin-bottom: 5px; }
+.setup-guide a  { color: var(--gold); }
+.setup-guide strong { color: var(--white); }
+.setup-guide pre {
+  background: #0a0f08; padding: 14px; font-size: 10px; color: #7ac47a;
+  overflow-x: auto; margin-bottom: 16px; border: 1px solid #1e2818;
+  white-space: pre-wrap; word-break: break-all; line-height: 1.6;
+}
+.url-row { display: flex; gap: 10px; align-items: stretch; margin-top: 6px; }
+.url-row input {
+  flex: 1; background: #0f130e; border: 1px solid var(--dimmer);
+  color: var(--white); padding: 10px 12px;
+  font-family: 'Montserrat', sans-serif; font-size: 10px; outline: none;
+}
+.url-row input:focus { border-color: var(--gold); }
+.url-row button {
+  background: var(--gold); color: #080b07; border: none;
+  padding: 10px 16px; font-family: 'Montserrat', sans-serif;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.14em;
+  cursor: pointer; text-transform: uppercase; white-space: nowrap;
+}
+.url-row button:hover { background: var(--gold-light); }
+
+/* ── ANIMATIONS ──────────────────────────────────────────────── */
+@keyframes fadeDown { from { opacity:0; transform:translateY(-14px); } to { opacity:1; transform:translateY(0); } }
+@keyframes fadeUp   { from { opacity:0; transform:translateY(14px);  } to { opacity:1; transform:translateY(0); } }
+@keyframes spin     { to   { transform:rotate(360deg); } }
+@keyframes pulse    { 0%,100%{opacity:1;} 50%{opacity:0.25;} }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <p class="eyebrow">Daily Devotional</p>
+  <h1>7 <em>Summits</em></h1>
+  <div class="header-rule"></div>
+</div>
+
+<p class="date" id="dateEl"></p>
+
+<div class="canvas-wrap">
+  <canvas id="canvas" width="1080" height="1080"></canvas>
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p class="loading-msg" id="loadingMsg">Preparing today's post…</p>
+  </div>
+</div>
+
+<div class="actions">
+  <button class="btn btn-primary"   id="btnDownload" disabled>↓ &nbsp;Save as JPEG</button>
+  <button class="btn btn-secondary" id="btnRegen"    disabled>↺ &nbsp;Regenerate</button>
+</div>
+
+<div class="sync-bar" id="syncBar">
+  <div class="sync-dot" id="syncDot"></div>
+  <span id="syncMsg">Waiting to sync…</span>
+  <a class="sync-link" href="https://docs.google.com/spreadsheets/d/120CA3f8uWAR5lZyZuQriW91ynQJ6VIElLK9zo1om148/edit" target="_blank">Open Sheet ↗</a>
+</div>
+
+<div class="content-card" id="contentCard">
+  <p class="card-label">Today's Verse</p>
+  <p class="card-verse"    id="cardVerse"></p>
+  <p class="card-ref"      id="cardRef"></p>
+  <div class="card-divider"></div>
+  <p class="card-label">Reflect &amp; Discuss</p>
+  <p class="card-question" id="cardQuestion"></p>
+</div>
+
+<div class="progress">
+  <p class="progress-label">Summit Progress</p>
+  <div class="pips"       id="pips"></div>
+  <div class="pip-labels" id="pipLabels"></div>
+</div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────────────
+const SHEET_ID  = '120CA3f8uWAR5lZyZuQriW91ynQJ6VIElLK9zo1om148';
+const TODAY     = new Date().toISOString().slice(0, 10);
+
+// ── SUMMIT DEFINITIONS ──────────────────────────────────────────
+// Each summit: unique colors + unique font pairing (matched to JPEGs)
+const SUMMITS = [
+  {
+    name: 'Money',
+    c1: '#0d1208', c2: '#1a2410',
+    accent: '#b99416', accentL: '#e8c850',
+    fontVerse: "700 64px 'DejaVu Sans Condensed', 'Arial Narrow', sans-serif",
+    fontBody:  "300 34px 'Montserrat', sans-serif",
+    fontSub:   "700 22px 'DejaVu Sans Condensed', 'Arial Narrow', sans-serif",
+  },
+  {
+    name: 'Passions',
+    c1: '#120808', c2: '#241010',
+    accent: '#c43a1a', accentL: '#e86040',
+    fontVerse: "italic 700 64px 'Cormorant Garamond', Georgia, serif",
+    fontBody:  "italic 300 34px 'Cormorant Garamond', Georgia, serif",
+    fontSub:   "400 22px 'Cormorant Garamond', Georgia, serif",
+  },
+  {
+    name: 'Words',
+    c1: '#080c12', c2: '#101824',
+    accent: '#1a6ac4', accentL: '#4090e8',
+    fontVerse: "700 54px 'Liberation Mono', 'Courier New', monospace",
+    fontBody:  "400 28px 'Liberation Mono', 'Courier New', monospace",
+    fontSub:   "700 18px 'Liberation Mono', 'Courier New', monospace",
+  },
+  {
+    name: 'Relationships',
+    c1: '#12080e', c2: '#240f1c',
+    accent: '#c41a7a', accentL: '#e840a0',
+    fontVerse: "italic 700 62px 'Caladea', Georgia, serif",
+    fontBody:  "italic 300 34px 'Caladea', Georgia, serif",
+    fontSub:   "700 22px 'Caladea', Georgia, serif",
+  },
+  {
+    name: 'God',
+    c1: '#0e0c08', c2: '#201c10',
+    accent: '#b8960a', accentL: '#dfc030',
+    fontVerse: "italic 700 64px 'FreeSerif', 'Times New Roman', serif",
+    fontBody:  "italic 300 34px 'FreeSerif', 'Times New Roman', serif",
+    fontSub:   "700 22px 'FreeSerif', 'Times New Roman', serif",
+  },
+  {
+    name: 'Leadership',
+    c1: '#080e12', c2: '#101e24',
+    accent: '#1a8ac4', accentL: '#30b0e8',
+    fontVerse: "700 62px 'Poppins', sans-serif",
+    fontBody:  "300 32px 'Poppins', sans-serif",
+    fontSub:   "700 20px 'Poppins', sans-serif",
+  },
+  {
+    name: 'Health',
+    c1: '#08120a', c2: '#10240e',
+    accent: '#2aa44a', accentL: '#50cc70',
+    fontVerse: "700 62px 'Carlito', 'Trebuchet MS', sans-serif",
+    fontBody:  "400 34px 'Carlito', 'Trebuchet MS', sans-serif",
+    fontSub:   "700 20px 'Carlito', 'Trebuchet MS', sans-serif",
+  },
+];
+
+// ── STATE ───────────────────────────────────────────────────────
+function getState() {
+  try { return JSON.parse(localStorage.getItem('7s_v2')) || {}; } catch { return {}; }
+}
+function setState(s) {
+  try { localStorage.setItem('7s_v2', JSON.stringify(s)); } catch {}
+}
+
+function pickTodaySummit() {
+  let s = getState();
+  if (s.date === TODAY) return s.idx;
+  let used = s.used || [];
+  if (used.length >= SUMMITS.length) used = [];
+  const pool = SUMMITS.map((_,i)=>i).filter(i=>!used.includes(i));
+  const idx  = pool[Math.floor(Math.random() * pool.length)];
+  setState({ date: TODAY, idx, used: [...used, idx] });
+  return idx;
+}
+
+// ── DATE ────────────────────────────────────────────────────────
+document.getElementById('dateEl').textContent = new Date().toLocaleDateString('en-US',
+  { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+// ── PROGRESS TRACK ──────────────────────────────────────────────
+function renderProgress(activeIdx) {
+  const s    = getState();
+  const used = s.used || [];
+  const pips = document.getElementById('pips');
+  const lbs  = document.getElementById('pipLabels');
+  pips.innerHTML = lbs.innerHTML = '';
+  SUMMITS.forEach((sm, i) => {
+    const done   = used.includes(i) && i !== activeIdx;
+    const active = i === activeIdx;
+    const p = document.createElement('div');
+    p.className = 'pip' + (done?' done':active?' active':'');
+    pips.appendChild(p);
+    const l = document.createElement('div');
+    l.className = 'pip-label' + (done?' done':active?' active':'');
+    l.textContent = sm.name.slice(0,4);
+    lbs.appendChild(l);
+  });
+}
+
+// ── SYNC STATUS ─────────────────────────────────────────────────
+function syncStatus(cls, msg) {
+  document.getElementById('syncDot').className = 'sync-dot ' + cls;
+  document.getElementById('syncMsg').textContent = msg;
+}
+
+// ── GOOGLE SHEETS LOG ────────────────────────────────────────────
+async function logToSheets(summit, content) {
+  const url = localStorage.getItem('7s_script_url');
+  if (!url) { syncStatus('error','Setup needed — see instructions below'); showSetup(); return; }
+  syncStatus('syncing','Syncing to Google Sheets…');
+  try {
+    await fetch(url, {
+      method:'POST', mode:'no-cors',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        date: new Date().toLocaleDateString('en-US'),
+        summit: summit.name,
+        verse: content.verse,
+        reference: content.reference,
+        question: content.question
+      })
+    });
+    syncStatus('synced','Synced to Google Sheets ✓');
+  } catch {
+    syncStatus('error','Sync failed — check script URL');
+  }
+}
+
+// ── SETUP GUIDE ──────────────────────────────────────────────────
+function showSetup() {
+  if (document.getElementById('setupGuide')) return;
+  const code =
+`function doPost(e) {
+  var ss = SpreadsheetApp.openById('${SHEET_ID}');
+  var sheet = ss.getSheetByName('Verse Log');
+  if (!sheet) {
+    sheet = ss.insertSheet('Verse Log');
+    sheet.appendRow(['Date','Summit','Bible Verse','Reference','Discussion Question']);
+    sheet.getRange(1,1,1,5).setFontWeight('bold')
+      .setBackground('#1a1e14').setFontColor('#c49a1a');
+    sheet.setFrozenRows(1);
+    [110,120,340,200,340].forEach((w,i)=>sheet.setColumnWidth(i+1,w));
+  }
+  var d = JSON.parse(e.postData.contents);
+  sheet.appendRow([d.date,d.summit,d.verse,d.reference,d.question]);
+  return ContentService
+    .createTextOutput(JSON.stringify({status:'ok'}))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+  const el = document.createElement('div');
+  el.id = 'setupGuide';
+  el.className = 'setup-guide';
+  el.innerHTML = `
+    <h3>⚡ One-Time Google Sheets Setup</h3>
+    <p style="margin-bottom:12px;">Complete this once and every post logs automatically forever.</p>
+    <ol>
+      <li>Open your <a href="https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit" target="_blank">Google Sheet ↗</a></li>
+      <li>Click <strong>Extensions → Apps Script</strong></li>
+      <li>Delete all existing code and paste this:</li>
+    </ol>
+    <pre>${code.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre>
+    <ol start="4">
+      <li>Click the <strong>Save</strong> icon (💾)</li>
+      <li>Click <strong>Deploy → New Deployment</strong></li>
+      <li>Click the ⚙️ gear → choose <strong>Web App</strong></li>
+      <li>Set <strong>"Who has access"</strong> to <strong>Anyone</strong></li>
+      <li>Click <strong>Deploy</strong> → authorize when prompted</li>
+      <li>Copy the <strong>Web App URL</strong> and paste below:</li>
+    </ol>
+    <div class="url-row">
+      <input id="urlInput" type="url" placeholder="https://script.google.com/macros/s/…/exec" />
+      <button onclick="saveScriptUrl()">Save & Connect</button>
+    </div>`;
+  document.getElementById('syncBar').after(el);
+}
+
+function saveScriptUrl() {
+  const url = (document.getElementById('urlInput').value || '').trim();
+  if (!url.includes('script.google.com')) {
+    alert('Please paste the full Web App URL — it should start with https://script.google.com/macros/s/');
+    return;
+  }
+  localStorage.setItem('7s_script_url', url);
+  document.getElementById('setupGuide').remove();
+  syncStatus('synced','Connected! Syncing on next post…');
+  if (window._summit && window._content) logToSheets(window._summit, window._content);
+}
+
+// ── CLAUDE API ──────────────────────────────────────────────────
+async function fetchContent(summitName) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      messages: [{ role:'user', content:
+        `You create daily Instagram devotional posts for the book "7 Summits" by Beau Wilfong. Today's summit: ${summitName}.
+
+Return ONLY valid JSON, no markdown, no extra text:
+{"verse":"Full verse text in quotes","reference":"Book Ch:V — Translation","question":"One reflective devotional question (1-2 sentences)"}
+
+- Verse must be powerful and directly tied to the ${summitName} theme from the 7 Summits book
+- Question must be personal, introspective, and spiritually challenging
+- Never repeat a verse used in a previous session` }]
+    })
+  });
+  const data = await res.json();
+  const raw  = data.content.map(b=>b.text||'').join('').replace(/```json|```/g,'').trim();
+  return JSON.parse(raw);
+}
+
+// ── CANVAS RENDER ────────────────────────────────────────────────
+async function renderCanvas(summit, content) {
+  const canvas = document.getElementById('canvas');
+  const ctx    = canvas.getContext('2d');
+  const W = 1080, H = 1080;
+
+  // Load web fonts into canvas context
+  try {
+    await document.fonts.ready;
+  } catch {}
+
+  // Background gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, summit.c1);
+  grad.addColorStop(1, summit.c2);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle texture
+  ctx.save();
+  ctx.globalAlpha = 0.035;
+  ctx.strokeStyle = summit.accent;
+  ctx.lineWidth   = 1;
+  for (let i = 0; i < W + H; i += 46) {
+    ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(0,i); ctx.stroke();
+  }
+  ctx.restore();
+
+  // Border
+  const bw = 6;
+  ctx.fillStyle = summit.accent;
+  ctx.fillRect(0,0,W,bw); ctx.fillRect(0,H-bw,W,bw);
+  ctx.fillRect(0,0,bw,H); ctx.fillRect(W-bw,0,bw,H);
+
+  // Word-wrap helper
+  function wrapLines(text, font, maxW) {
+    ctx.font = font;
+    const words = text.split(' ');
+    let line = '', lines = [];
+    for (const w of words) {
+      const t = line ? line+' '+w : w;
+      if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; }
+      else line = t;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function drawCentered(text, y, font, color, maxW = W-110) {
+    const lines = wrapLines(text, font, maxW);
+    const lh    = parseInt(font.match(/\d+px/)[0]) * 1.32;
+    ctx.font      = font;
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    lines.forEach((l, i) => ctx.fillText(l, W/2, y + i*lh));
+    return lines.length * lh;
+  }
+
+  let y = 56;
+
+  // Subject name
+  const subFont = summit.fontSub;
+  ctx.font = subFont;
+  ctx.fillStyle  = summit.accent;
+  ctx.textAlign  = 'center';
+  ctx.letterSpacing = '6px';
+  ctx.fillText(summit.name.toUpperCase(), W/2, y);
+  ctx.letterSpacing = '0px';
+  y += 34;
+
+  // Rule
+  const rw = 96;
+  ctx.fillStyle = summit.accent;
+  ctx.fillRect((W-rw)/2, y, rw, 3);
+  y += 26;
+
+  // Verse — split halfway: first half white, second half accentL
+  const verseWords = content.verse.split(' ');
+  const mid        = Math.ceil(verseWords.length / 2);
+  const part1      = verseWords.slice(0, mid).join(' ');
+  const part2      = verseWords.slice(mid).join(' ');
+  const vFont      = summit.fontVerse;
+  const vSize      = parseInt(vFont.match(/\d+px/)[0]);
+  const vLH        = vSize * 1.28;
+
+  const lines1 = wrapLines(part1, vFont, W-110);
+  const lines2 = wrapLines(part2, vFont, W-110);
+
+  ctx.font = vFont; ctx.textAlign = 'center';
+  lines1.forEach((l,i) => {
+    ctx.fillStyle = '#f0ece0';
+    ctx.fillText(l, W/2, y + i*vLH);
+  });
+  y += lines1.length * vLH;
+  lines2.forEach((l,i) => {
+    ctx.fillStyle = summit.accentL;
+    ctx.fillText(l, W/2, y + i*vLH);
+  });
+  y += lines2.length * vLH + 16;
+
+  // Reference
+  ctx.font      = `300 26px 'Montserrat', sans-serif`;
+  ctx.fillStyle = '#7a7560';
+  ctx.textAlign = 'center';
+  ctx.fillText(content.reference, W/2, y);
+  y += 52;
+
+  // Divider
+  ctx.fillStyle = '#252820';
+  ctx.fillRect(80, y, W-160, 1);
+  y += 26;
+
+  // Reflect label
+  ctx.font      = `700 16px 'Montserrat', sans-serif`;
+  ctx.fillStyle = summit.accent;
+  ctx.textAlign = 'center';
+  ctx.fillText('REFLECT & DISCUSS', W/2, y);
+  y += 34;
+
+  // Question
+  drawCentered(content.question, y, summit.fontBody, '#f0ece0');
+
+  // Hashtag
+  ctx.font      = `400 19px 'Montserrat', sans-serif`;
+  ctx.fillStyle = '#2e2e24';
+  ctx.textAlign = 'center';
+  ctx.fillText(`#7Summits  #${summit.name}  #ConquerOrBeConquered`, W/2, H-34);
+}
+
+// ── MAIN GENERATE ────────────────────────────────────────────────
+let _summitIdx = null;
+
+async function generate() {
+  const btnD  = document.getElementById('btnDownload');
+  const btnR  = document.getElementById('btnRegen');
+  const load  = document.getElementById('loading');
+  const card  = document.getElementById('contentCard');
+  const lMsg  = document.getElementById('loadingMsg');
+
+  load.classList.remove('hidden');
+  btnD.disabled = btnR.disabled = true;
+  card.style.display = 'none';
+  syncStatus('','Waiting to sync…');
+
+  try {
+    _summitIdx = pickTodaySummit();
+    const summit = SUMMITS[_summitIdx];
+    renderProgress(_summitIdx);
+
+    lMsg.textContent = 'Selecting today\'s verse…';
+    const content = await fetchContent(summit.name);
+    window._summit  = summit;
+    window._content = content;
+
+    lMsg.textContent = 'Rendering post…';
+    await renderCanvas(summit, content);
+
+    // Populate card
+    document.getElementById('cardVerse').textContent    = content.verse;
+    document.getElementById('cardRef').textContent      = content.reference;
+    document.getElementById('cardQuestion').textContent = content.question;
+    card.style.display = 'block';
+    card.style.opacity = '0';
+    card.style.animation = 'fadeUp 0.6s ease forwards';
+
+    load.classList.add('hidden');
+    btnD.disabled = btnR.disabled = false;
+
+    // Auto-log
+    logToSheets(summit, content);
+
+  } catch(err) {
+    lMsg.textContent = 'Something went wrong — tap Retry';
+    btnR.disabled = false;
+    console.error(err);
+  }
+}
+
+// ── DOWNLOAD ─────────────────────────────────────────────────────
+document.getElementById('btnDownload').addEventListener('click', () => {
+  const canvas  = document.getElementById('canvas');
+  const summit  = SUMMITS[_summitIdx];
+  const link    = document.createElement('a');
+  link.download = `7summits_${summit.name.toLowerCase()}_${TODAY}.jpg`;
+  canvas.toBlob(blob => {
+    link.href = URL.createObjectURL(blob);
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }, 'image/jpeg', 0.95);
+});
+
+// ── REGENERATE ────────────────────────────────────────────────────
+document.getElementById('btnRegen').addEventListener('click', generate);
+
+// ── BOOT ──────────────────────────────────────────────────────────
+generate();
+</script>
+</body>
+</html>
